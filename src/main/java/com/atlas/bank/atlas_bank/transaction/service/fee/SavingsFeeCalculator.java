@@ -1,11 +1,13 @@
 package com.atlas.bank.atlas_bank.transaction.service.fee;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
 //Es un componente ya que es una implementación con logica independiente
 @Component              // CUENTA DE AHORRO
+@Order(1)
 public class SavingsFeeCalculator implements FeeCalculator{
 
     @Override

@@ -52,7 +52,7 @@ public class TransferService implements ITransferService{
         // calcular comisiones // este metodo respeta un principio SOLID, el de O (Abierto/Cerrado)
         BigDecimal fee = feeCalculators.stream()
                 .filter( fc -> fc.supports(from.getType())) //support es una validación boleana, en este caso determinara a que tipo de cuenta pertenece
-                .findFirst()
+                .findFirst()//toma la primera que diga si
                 .orElseThrow( () -> new RuntimeException("No hay calculador para el tipo "+ from.getType())) //Error de sistema, no es un error del usuario, se puede considerar como un bug
                 .calculate(amount);//realiza el calculo correspondiente de acuerdo a la cuenta que se filtro
 
