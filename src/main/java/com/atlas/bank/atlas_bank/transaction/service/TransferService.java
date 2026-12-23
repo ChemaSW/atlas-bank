@@ -16,15 +16,21 @@ import java.math.BigDecimal;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
-public class TransferService implements ITransferService{
+public class TransferService extends TransactionProcessor<TransferContext> implements ITransferService{
 
     private final AccountRepository accountRepository;
-    private final TransactionRepository transactionRepository;
     private final List<FeeCalculator> feeCalculators; //Podemos recorrer todas las implementaciones de esta Interfaz
                                     //Programar contra una interfaz significa depender del "qué puede hacer" un objeto, no de "qué clase exacta es".
 
-                                    //-- God-Services --
+
+    public TransferService(TransactionRepository transactionRepository,
+                           AccountRepository accountRepository, List<FeeCalculator> feeCalculators) {
+        super(transactionRepository);
+        this.accountRepository = accountRepository;
+        this.feeCalculators = feeCalculators;
+    }
+
+    //-- God-Services --
     @Override
     @Transactional
     public Transaction execute(Long fromId, Long toId, BigDecimal amount){ //cuenta origen a cuenta destino, monto, metodo de transferir dinero
@@ -35,43 +41,56 @@ public class TransferService implements ITransferService{
         Account to = accountRepository.findById(toId)
                 .orElseThrow(() -> new AccountNotFoundException(toId));
 
+        return process(new TransferContext(from, to, amount)); //indicamos el nuevo contexto de transferencia, que contiene la cuenta origen, destino y monto
 
+    }
+
+    @Override
+    protected void validate(TransferContext ctx) {
         // validar que la cuenta este activa por mefio de string
-        if(!"ACTIVE".equals(from.getStatus())){
-            throw new AccountNotActiveException(fromId, from.getStatus());
+        if(!"ACTIVE".equals(ctx.from().getStatus())){
+            throw new AccountNotActiveException(ctx.from().getId(), ctx.from().getStatus());
         }
-        if(!"ACTIVE".equals(to.getStatus())){
-            throw new AccountNotActiveException(toId, to.getStatus());
+        if(!"ACTIVE".equals(ctx.to().getStatus())){
+            throw new AccountNotActiveException(ctx.to().getId(), ctx.to().getStatus());
         }
 
         // validar los fondos
-        if(from.getBalance().compareTo(amount) < 0){ //si la cuentade origen comparado con el monto que quiero transferir me da un numero negativo
-            throw new InsufficientFundsException(fromId, from.getBalance(), amount);
+        if(ctx.from().getBalance().compareTo(ctx.amount()) < 0){ //si la cuentade origen comparado con el monto que quiero transferir me da un numero negativo
+            throw new InsufficientFundsException(ctx.from().getId(), ctx.from().getBalance(), ctx.amount());
         }
+    }
 
+    @Override
+    protected BigDecimal calculateFee(TransferContext ctx) {
         // calcular comisiones // este metodo respeta un principio SOLID, el de O (Abierto/Cerrado)
-        BigDecimal fee = feeCalculators.stream()
-                .filter( fc -> fc.supports(from.getType())) //support es una validación boleana, en este caso determinara a que tipo de cuenta pertenece
+        return feeCalculators.stream()
+                .filter( fc -> fc.supports(ctx.from().getType())) //support es una validación boleana, en este caso determinara a que tipo de cuenta pertenece
                 .findFirst()//toma la primera que diga si
-                .orElseThrow( () -> new RuntimeException("No hay calculador para el tipo "+ from.getType())) //Error de sistema, no es un error del usuario, se puede considerar como un bug
-                .calculate(amount);//realiza el calculo correspondiente de acuerdo a la cuenta que se filtro
+                .orElseThrow( () -> new RuntimeException("No hay calculador para el tipo "+ ctx.from().getType())) //Error de sistema, no es un error del usuario, se puede considerar como un bug
+                .calculate(ctx.amount());//realiza el calculo correspondiente de acuerdo a la cuenta que se filtro
+    }
 
+    @Override
+    protected void execute(TransferContext ctx, BigDecimal fee) {
         // actualizacion de saldos
-        from.setBalance(from.getBalance().subtract(amount).subtract(fee));
-        to.setBalance(to.getBalance().add(amount));
-        accountRepository.save(from);
-        accountRepository.save(to);
+        ctx.from().setBalance(ctx.from().getBalance().subtract(ctx.amount()).subtract(fee));
+        ctx.to().setBalance(ctx.to().getBalance().add(ctx.amount()));
+        accountRepository.save(ctx.from());
+        accountRepository.save(ctx.to());
+    }
 
+    @Override
+    protected Transaction save(TransferContext context, BigDecimal fee) {
         // crear transaccion
         Transaction transaction = new Transaction();
         transaction.setType("TRANSFER");
-        transaction.setSourceAccountId(fromId);
-        transaction.setTargetAccountId(toId);
-        transaction.setAmount(amount);
+        transaction.setSourceAccountId(context.from().getId());
+        transaction.setTargetAccountId(context.to().getId());
+        transaction.setAmount(context.amount());
         transaction.setFee(fee);
         transaction.setStatus("EXECUTED");
 
         return transactionRepository.save(transaction);
     }
-
 }
