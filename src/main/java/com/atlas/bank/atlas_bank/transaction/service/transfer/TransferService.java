@@ -41,7 +41,7 @@ public class TransferService extends TransactionProcessor<TransferContext> imple
         Account to = accountRepository.findById(toId)
                 .orElseThrow(() -> new AccountNotFoundException(toId));
 
-        return process(new TransferContext(from, to, amount)); //indicamos el nuevo contexto de transferencia, que contiene la cuenta origen, destino y monto
+        return process(new TransferContext(from, to, amount));
 
     }
 

@@ -9,6 +9,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
+    //Campos que vienen del usuario, para hacer una transferencia
 @Data
 @DifferentsAccounts
 public class TransferRequest {
@@ -23,4 +24,6 @@ public class TransferRequest {
     @NotNull(message = "El monto es obligatorio")
     @Positive(message = "El monto debe ser mayor a cero")
     private BigDecimal amount;
+
+    //private String description;
 }
