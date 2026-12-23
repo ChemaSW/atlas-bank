@@ -7,6 +7,7 @@ import com.atlas.bank.atlas_bank.transaction.exception.InsufficientFundsExceptio
 import com.atlas.bank.atlas_bank.transaction.model.Transaction;
 import com.atlas.bank.atlas_bank.account.repository.AccountRepository;
 import com.atlas.bank.atlas_bank.transaction.repository.TransactionRepository;
+import com.atlas.bank.atlas_bank.transaction.service.factory.TransactionFactory;
 import com.atlas.bank.atlas_bank.transaction.service.fee.FeeCalculator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,14 +83,8 @@ public class TransferService extends TransactionProcessor<TransferContext> imple
     @Override
     protected Transaction save(TransferContext context, BigDecimal fee) {
         // crear transaccion
-        Transaction transaction = new Transaction();
-        transaction.setType("TRANSFER");
-        transaction.setSourceAccountId(context.from().getId());
-        transaction.setTargetAccountId(context.to().getId());
-        transaction.setAmount(context.amount());
-        transaction.setFee(fee);
-        transaction.setStatus("EXECUTED");
-
+            //Refactorizamos la creacion de la transaccion a una clase Factory, para no tener que repetir el mismo codigo en varios lugares
+        Transaction transaction = TransactionFactory.createTransfer(context, fee);
         return transactionRepository.save(transaction);
     }
 }
