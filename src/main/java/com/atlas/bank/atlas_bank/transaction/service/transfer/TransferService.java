@@ -7,8 +7,10 @@ import com.atlas.bank.atlas_bank.transaction.exception.InsufficientFundsExceptio
 import com.atlas.bank.atlas_bank.transaction.model.Transaction;
 import com.atlas.bank.atlas_bank.account.repository.AccountRepository;
 import com.atlas.bank.atlas_bank.transaction.repository.TransactionRepository;
+import com.atlas.bank.atlas_bank.transaction.service.event.TransactionExecutedEvent;
 import com.atlas.bank.atlas_bank.transaction.service.factory.TransactionFactory;
 import com.atlas.bank.atlas_bank.transaction.service.fee.FeeCalculator;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,28 +23,45 @@ public class TransferService extends TransactionProcessor<TransferContext> imple
     private final AccountRepository accountRepository;
     private final List<FeeCalculator> feeCalculators; //Podemos recorrer todas las implementaciones de esta Interfaz
                                     //Programar contra una interfaz significa depender del "qué puede hacer" un objeto, no de "qué clase exacta es".
+    private final ApplicationEventPublisher eventPublisher; //lo ocpamos en el contexto al realizar una transaccion
 
 
     public TransferService(TransactionRepository transactionRepository,
-                           AccountRepository accountRepository, List<FeeCalculator> feeCalculators) {
+                           AccountRepository accountRepository,
+                           List<FeeCalculator> feeCalculators,
+                           ApplicationEventPublisher eventPublisher //interfaz de sprint
+    ) {
         super(transactionRepository);
         this.accountRepository = accountRepository;
         this.feeCalculators = feeCalculators;
+        this.eventPublisher = eventPublisher;
     }
 
     //-- God-Services --
     @Override
     @Transactional
     public Transaction execute(Long fromId, Long toId, BigDecimal amount){ //cuenta origen a cuenta destino, monto, metodo de transferir dinero
-        //buscar cuentas
+            //buscar cuentas
         Account from = accountRepository.findById(fromId)
                 .orElseThrow(() -> new AccountNotFoundException(fromId));
 
         Account to = accountRepository.findById(toId)
                 .orElseThrow(() -> new AccountNotFoundException(toId));
 
-        return process(new TransferContext(from, to, amount));
+            //procesar transaccion
+        Transaction transaction = process(new TransferContext(from, to, amount));
 
+            //publicar evento con los datos de la transaccion, para que otros servicios puedan reaccionar a este evento
+        eventPublisher.publishEvent( new TransactionExecutedEvent( //crea una nueva transaccion de acuerdo a un evento
+                transaction.getId(),
+                transaction.getType(),
+                transaction.getSourceAccountId(),
+                transaction.getTargetAccountId(),
+                transaction.getAmount(),
+                transaction.getFee()
+        ));
+
+        return transaction;
     }
 
     @Override
