@@ -41,6 +41,10 @@ public class Transaction {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    //private String createdBy; //todo Este campo no viene del usuario, sino del sistema
+
+    //private String description; //todo Descripcion de la transaccion, puede ser opcional
+
     @PrePersist
     public void prePersist() {
         this.createdAt = LocalDateTime.now(); //Fecha de Hoy

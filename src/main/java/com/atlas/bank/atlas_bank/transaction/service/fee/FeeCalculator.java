@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 public interface FeeCalculator {
 
-    boolean supports(String accountType);
-    BigDecimal calculate(BigDecimal amount);
+    boolean supports(String accountType); //indica a que tipo de cuenta pertenece
+    BigDecimal calculate(BigDecimal amount); // calcula la comision de cuentas
 
 }

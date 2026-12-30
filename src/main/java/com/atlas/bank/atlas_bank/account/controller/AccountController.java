@@ -5,8 +5,6 @@ import com.atlas.bank.atlas_bank.account.dto.AccountResponse;
 import com.atlas.bank.atlas_bank.account.dto.CreateAccountRequest;
 import com.atlas.bank.atlas_bank.account.model.Account;
 import com.atlas.bank.atlas_bank.account.service.IAccountService;
-import com.atlas.bank.atlas_bank.transaction.service.ITransactionQueryService;
-import com.atlas.bank.atlas_bank.transaction.service.ITransferService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
